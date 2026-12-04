@@ -8,6 +8,9 @@
   flex: 1;
   min-width: 0;
   display: grid;
+  /* A definite row, not `auto`: otherwise the row grows to the content and
+     the panes' own overflow never scrolls (page-body clips it instead). */
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .ob-pane {
