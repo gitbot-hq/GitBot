@@ -868,6 +868,7 @@ const ENVELOPE_PATTERNS: RegExp[] = [
   /<user_instructions>[\s\S]*?<\/user_instructions>/g,
   /<permissions instructions>[\s\S]*?<\/permissions instructions>/g,
   /<INSTRUCTIONS>[\s\S]*?<\/INSTRUCTIONS>/g,
+  /<turn_aborted>[\s\S]*?<\/turn_aborted>/g,
   /^\s*# AGENTS\.md instructions(?: for [^\n]*)?(?:\n+|$)/g,
 ];
 

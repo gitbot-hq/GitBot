@@ -1207,6 +1207,12 @@ pre {
   font-size: var(--text-sm);
 }
 
+/* Never answered, as distinct from a deliberate Deny. */
+.perm-note.perm-expired {
+  color: var(--faint);
+  font-style: italic;
+}
+
 .composer {
   display: grid;
   gap: 0;

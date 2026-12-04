@@ -424,6 +424,9 @@ export async function handleRequest(
       if (!store) { jsonError(res, 404, "Session not found"); return; }
 
       const body = await readBody(req);
+      // Ids this request actually approved, so the client can report a
+      // verdict per card instead of inferring one from absence.
+      const approved: string[] = [];
       if (body.permissionMode !== undefined) {
         const valid: PermissionMode[] = ["ask-permissions", "allow-all-edits", "yolo"];
         if (!valid.includes(body.permissionMode)) {
@@ -436,6 +439,7 @@ export async function handleRequest(
             if (shouldAutoApprove(store.agent, perm.toolName, store.permissionMode)) {
               store.pendingPermissions.delete(id);
               perm.resolve({ behavior: "allow", updatedInput: perm.input });
+              approved.push(id);
             }
           }
           notifyPermissionsChanged();
@@ -444,16 +448,25 @@ export async function handleRequest(
         } else if (store.agent === "opencode" && store.sdkSessionId) {
           for (const [id, perm] of store.pendingPermissions) {
             if (shouldAutoApprove(store.agent, perm.toolName, store.permissionMode)) {
-              store.pendingPermissions.delete(id);
               const respondSdkId = perm.askedBySdkSessionId ?? store.sdkSessionId;
-              await opencodePermission(respondSdkId, id, true, store.repoPath).catch(() => {});
+              // Only drop the request once opencode took the answer; a failed
+              // reply leaves it pending so the card can still be answered.
+              const ok = await opencodePermission(respondSdkId, id, true, store.repoPath)
+                .then(() => true, (err: any) => {
+                  console.error("Permission response failed:", err?.message);
+                  return false;
+                });
+              if (ok) {
+                store.pendingPermissions.delete(id);
+                approved.push(id);
+              }
             }
           }
           notifyPermissionsChanged();
         }
       }
 
-      jsonOk(res, { sessionId: store.gitbotId, permissionMode: store.permissionMode });
+      jsonOk(res, { sessionId: store.gitbotId, permissionMode: store.permissionMode, approved });
       return;
     }
 

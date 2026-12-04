@@ -98,7 +98,9 @@ export function postChat(threadId: string, prompt: string, permissionMode: ChatP
 }
 
 export function patchPermissionMode(sessionId: string, permissionMode: SessionPermissionMode) {
-  return req<{ sessionId: string; permissionMode: SessionPermissionMode }>(
+  // `approved` lists the waiting requests this switch auto-approved; older
+  // servers omit it.
+  return req<{ sessionId: string; permissionMode: SessionPermissionMode; approved?: string[] }>(
     `/sessions/${encodeURIComponent(sessionId)}`,
     { method: "PATCH", body: JSON.stringify({ permissionMode }) },
   );

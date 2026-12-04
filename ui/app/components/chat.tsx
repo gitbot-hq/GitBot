@@ -412,7 +412,9 @@ export default function Chat({
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [streaming, setStreaming] = useState(false);
   const [activity, setActivity] = useState<string | null>(null);
-  const [perms, setPerms] = useState<(PermRequest & { verdict?: boolean })[]>([]);
+  // verdict: undefined = awaiting an answer; "expired" = the turn ended
+  // first, so the agent stopped waiting and nothing can answer it now.
+  const [perms, setPerms] = useState<(PermRequest & { verdict?: boolean | "expired" })[]>([]);
   const [turnError, setTurnError] = useState<string | null>(null);
   // Single "up next" slot: the server runs one turn per thread (a second
   // POST /chat mid-turn is a 409), so follow-ups sent while streaming wait
@@ -904,6 +906,13 @@ export default function Chat({
     setActivity(null);
     liveIdRef.current = null;
     sessionRef.current = null;
+    // With the session gone an unanswered card can no longer be answered;
+    // say so rather than leave live-looking buttons that do nothing.
+    setPerms((prev) =>
+      prev.some((p) => p.verdict === undefined)
+        ? prev.map((p) => (p.verdict === undefined ? { ...p, verdict: "expired" as const } : p))
+        : prev,
+    );
     if (turnStart.current) {
       pendingRun.current = {
         secs: Math.max(1, Math.round((Date.now() - turnStart.current) / 1000)),
@@ -1206,7 +1215,12 @@ export default function Chat({
 
   function answerPerm(p: PermRequest, approved: boolean) {
     const sid = sessionRef.current;
-    if (!sid) return;
+    if (!sid) {
+      setPerms((prev) =>
+        prev.map((x) => (x.toolUseID === p.toolUseID ? { ...x, verdict: "expired" as const } : x)),
+      );
+      return;
+    }
     postPermission(sid, p.toolUseID, approved)
       .then(() =>
         setPerms((prev) =>
@@ -1238,13 +1252,19 @@ export default function Chat({
     const sid = sessionRef.current;
     if (!sid || mode === "plan") return;
     patchPermissionMode(sid, mode)
-      .then(() => getPendingPermissions(sid))
-      .then(({ pending }) => {
+      .then(({ approved }) =>
+        getPendingPermissions(sid).then(({ pending }) => ({ approved, pending })),
+      )
+      .then(({ approved, pending }) => {
         if (threadRef.current !== tid) return;
+        // Only a card the server reports approving reads "Allowed". One that
+        // left the pending set some other way never ran under this switch.
         setPerms((prev) =>
-          prev.map((x) =>
-            x.verdict === undefined && pending.indexOf(x.toolUseID) === -1 ? { ...x, verdict: true } : x,
-          ),
+          prev.map((x) => {
+            if (x.verdict !== undefined || pending.indexOf(x.toolUseID) !== -1) return x;
+            const ok = approved ? approved.indexOf(x.toolUseID) !== -1 : true;
+            return { ...x, verdict: ok ? true : ("expired" as const) };
+          }),
         );
       })
       .catch((e) => {
@@ -1546,8 +1566,10 @@ export default function Chat({
               </div>
             </div>
           ) : (
-            <p key={p.toolUseID} className="perm-note">
-              {(p.verdict ? "Allowed " : "Denied ") + p.toolName}
+            <p key={p.toolUseID} className={p.verdict === "expired" ? "perm-note perm-expired" : "perm-note"}>
+              {p.verdict === "expired"
+                ? `${p.toolName} request expired — the turn ended before it was answered`
+                : (p.verdict ? "Allowed " : "Denied ") + p.toolName}
             </p>
           ),
         )}
