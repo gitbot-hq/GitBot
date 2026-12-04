@@ -1186,15 +1186,47 @@ pre {
   font-size: var(--text-sm);
 }
 
+/* Wrap, never clip sideways: what is being approved must be readable.
+   Tall values scroll vertically, so the full input stays reachable. */
 .perm-card pre {
   margin: 0;
   max-height: 160px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: var(--space-2) var(--space-3);
   background: var(--surface-2);
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
   font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.perm-input {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.perm-card .perm-head {
+  max-height: 240px;
+  font-size: var(--text-sm);
+}
+
+.perm-fields {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.perm-fields dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.perm-fields dd {
+  margin: 0 0 var(--space-1);
+  min-width: 0;
 }
 
 .perm-acts {

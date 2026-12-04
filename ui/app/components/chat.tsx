@@ -47,6 +47,7 @@ import { parseMarketplaceListing, type MarketplaceListing } from "../lib/marketp
 import { presentSetupText, readSetupNeedsInput } from "../lib/setup";
 import RunSummary, { ActionRow } from "./run-summary";
 import QueueTray from "./queue-tray";
+import PermInput from "./perm-input";
 
 // Ordered segments: text and tool calls interleave exactly as they
 // arrived, so a turn reads text → tool → text → tool instead of all
@@ -1520,7 +1521,7 @@ export default function Chat({
           p.verdict === undefined ? (
             <div key={p.toolUseID} className="perm-card">
               <b>Allow {p.toolName}?</b>
-              <pre>{JSON.stringify(p.input, null, 2)}</pre>
+              <PermInput input={p.input} />
               <div className="perm-acts">
                 <button type="button" className="btn-primary" onClick={() => answerPerm(p, true)}>Allow</button>
                 <button type="button" className="btn-secondary" onClick={() => answerPerm(p, false)}>Deny</button>
