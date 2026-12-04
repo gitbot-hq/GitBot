@@ -467,8 +467,14 @@ async function startEventStream(client: any, directory: string) {
           if (diff) {
             const removed: string[] = [];
             const added: string[] = [];
+            let hunks = 0;
             for (const line of (diff as string).split("\n")) {
-              if (line.startsWith("-") && !line.startsWith("---")) removed.push(line.slice(1));
+              // Mark where one hunk ends and the next begins, or lines far
+              // apart in the file read as adjacent.
+              if (line.startsWith("@@") && hunks++ > 0) {
+                removed.push("⋯");
+                added.push("⋯");
+              } else if (line.startsWith("-") && !line.startsWith("---")) removed.push(line.slice(1));
               else if (line.startsWith("+") && !line.startsWith("+++")) added.push(line.slice(1));
             }
             old_string = removed.join("\n");
